@@ -1,0 +1,34 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.field__input {
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+}
+
+.field__input:focus {
+  outline: 2px solid #5a7d3a;
+  outline-offset: 1px;
+}
+
+textarea.field__input {
+  min-height: 120px;
+  resize: vertical;
+}

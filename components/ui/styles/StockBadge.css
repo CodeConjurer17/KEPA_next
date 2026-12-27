@@ -1,0 +1,27 @@
+.stockBadge {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.stockBadge--in-stock {
+  color: #2f5a1f;
+  background: #e3f1dc;
+}
+
+.stockBadge--low {
+  color: #8a5a00;
+  background: #fff1cc;
+}
+
+.stockBadge--sold-out {
+  color: #8c1d18;
+  background: #fadcd9;
+}
+
+.stockBadge--made-to-order {
+  color: #1f4a6b;
+  background: #dcecf7;
+}

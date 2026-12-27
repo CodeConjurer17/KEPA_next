@@ -18,7 +18,7 @@ export function getStockStatus({ stock, madeToOrder }: StockInfo): StockStatus {
 export function getStockLabel(info: StockInfo): string {
   const status = getStockStatus(info);
 
-  if (status === "made-to-order") return "Izdelano po naročilu";
+  if (status === "made-to-order") return "Izdelava po naročilu";
   if (status === "sold-out") return "Razprodano";
   if (info.stock === 1) return "Na voljo še 1 kos";
   if (status === "low") return `Na voljo še ${info.stock} kosa`;

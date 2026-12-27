@@ -1,5 +1,4 @@
-// Single source of truth for filter values and form options.
-// The admin project should use the same lists (copy this file over when it changes).
+// Edini vir vrednosti za filtre in obrazce.
 
 export const PRODUCT_TYPES = [
   "Svečniki",
@@ -10,21 +9,20 @@ export const PRODUCT_TYPES = [
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 
 export const OCCASIONS = [
+  "Božič",
   "Rojstni dan",
   "Darila za učitelje",
   "Noč čarovnic",
-  "Božič",
   "Birma",
   "Valentinovo",
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 
-// Edit this list to match the woods you actually use.
 export const WOODS = [
   "Breza",
   "Topol",
   "Okoume",
-  "Mix"
+  "Mix",
 ] as const;
 export type Wood = (typeof WOODS)[number];
 

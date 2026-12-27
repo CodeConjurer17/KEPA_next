@@ -1,0 +1,24 @@
+.pageTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pageTitle__text {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.pageTitle__action {
+  padding: 10px 16px;
+  color: #fff;
+  background: #5a7d3a;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.pageTitle__action:hover {
+  background: #4a6a2f;
+}

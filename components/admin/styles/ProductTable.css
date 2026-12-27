@@ -1,0 +1,62 @@
+.productTable__wrap {
+  overflow-x: auto;
+}
+
+.productTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.productTable th,
+.productTable td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #e3e3e3;
+}
+
+.productTable th {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.productTable__thumb {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.productTable__noImage {
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.productTable__oldPrice {
+  color: #888;
+}
+
+.productTable__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.productTable__edit {
+  padding: 6px 12px;
+  color: #2f3e22;
+  border: 1px solid #2f3e22;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.productTable__edit:hover {
+  color: #fff;
+  background: #2f3e22;
+}
+
+.productTable__empty {
+  padding: 32px 0;
+  color: #666;
+}

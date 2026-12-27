@@ -1,0 +1,13 @@
+.deleteButton {
+  padding: 6px 12px;
+  color: #b3261e;
+  background: transparent;
+  border: 1px solid #b3261e;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.deleteButton:hover {
+  color: #fff;
+  background: #b3261e;
+}

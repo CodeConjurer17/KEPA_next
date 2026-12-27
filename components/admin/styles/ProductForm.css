@@ -1,0 +1,88 @@
+.productForm {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+}
+
+.productForm__section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e3e3e3;
+  border-radius: 12px;
+}
+
+.productForm__section h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.productForm__note {
+  margin: -8px 0 0;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.productForm__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.productForm__row--four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.productForm__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.productForm__stock {
+  max-width: 160px;
+}
+
+.productForm__error {
+  margin: 0;
+  padding: 10px 14px;
+  color: #8c1d18;
+  background: #fadcd9;
+  border-radius: 8px;
+}
+
+.productForm__buttons {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.productForm__save {
+  padding: 10px 24px;
+  font: inherit;
+  color: #fff;
+  background: #5a7d3a;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.productForm__save:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.productForm__cancel {
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  .productForm__row,
+  .productForm__row--four {
+    grid-template-columns: 1fr 1fr;
+  }
+}
