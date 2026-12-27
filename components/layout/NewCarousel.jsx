@@ -3,10 +3,9 @@ import { useRef, useEffect } from "react";
 import Link from "next/link";
 import { IconArrowRight } from "./icons/Icons";
 import "./styles/NewCarousel.css";
-
 const AUTO_SCROLL_SPEED = 0.5; // px per frame, slow continuous drift
 
-export default function NewCarousel({ items }) {
+export default function NewCarousel({ items = [] }) {
   const loopItems = [...items, ...items]; // duplicated so the strip can loop seamlessly
 
   const trackRef = useRef(null);

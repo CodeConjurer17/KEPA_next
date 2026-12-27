@@ -1,16 +1,12 @@
 import { notFound } from "next/navigation";
-import { getProductById, getAllProducts } from "@/lib/products";
+import { getProductById } from "@/lib/products";
 import ItemDetail from "../../../components/layout/ItemDetail";
 import Header from "../../../components/layout/Header";
 import Footer from "../../../components/layout/Footer";
 
+// Product pages are built on the first visit and refreshed at most
+// every 60 seconds, so new or edited products show up without a deploy.
 export const revalidate = 60;
-// Pre-render all product pages at build time — fast first load,
-// no server round-trip needed when a card is clicked.
-export async function generateStaticParams() {
-  const products = await getAllProducts();
-  return products.map((p) => ({ id: String(p.id) }));
-}
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -29,9 +25,9 @@ export default async function ProductPage({ params }) {
 
   return (
     <>
-        <Header/>
+      <Header />
       <ItemDetail product={product} />
-      <Footer/>
+      <Footer />
     </>
   );
 }

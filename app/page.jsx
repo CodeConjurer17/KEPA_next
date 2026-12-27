@@ -1,4 +1,3 @@
-import { prisma } from "@/lib/prisma";
 import CTA from "../components/layout/CTA";
 import NewCarousel from "../components/layout/NewCarousel";
 import About from "../components/layout/About";
@@ -6,24 +5,24 @@ import Faq from "../components/layout/Faq";
 import Comments from "../components/layout/Comments";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
+import { getAllProducts } from "../lib/products";
 
+// Rebuilt at most every 60 seconds, so new products show up without a deploy.
 export const revalidate = 60;
 
 export default async function Home() {
-  const newest = await prisma.product.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 6,
-  });
+  // Newest products first (getAllProducts already sorts by creation date).
+  const newest = (await getAllProducts()).slice(0, 8);
 
   return (
     <>
-      <Header/>
+      <Header />
       <CTA />
-      <NewCarousel items={newest} />
+      {newest.length > 0 && <NewCarousel items={newest} />}
       <Faq />
-      <Comments/>
+      <Comments />
       <About />
-      <Footer/>
+      <Footer />
     </>
   );
 }
