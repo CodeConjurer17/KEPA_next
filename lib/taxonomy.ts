@@ -46,4 +46,4 @@ export const CANDLE_TYPES = [
 ] as const;
 export type CandleType = (typeof CANDLE_TYPES)[number];
 
-export const MAX_IMAGES_PER_PRODUCT = 8;
+export const MAX_IMAGES_PER_PRODUCT = 6;

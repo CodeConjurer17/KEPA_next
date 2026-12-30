@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import { db } from "./db";
 import type { ProductInput } from "./productInput";
+import type { StoredImage } from "./uploads";
 
-// Pretvori v oblike, ki jih SQLite razume (seznami kot JSON, logične vrednosti kot 0/1).
 function toParams(input: ProductInput) {
   return {
     title: input.title,
@@ -66,4 +66,65 @@ export function updateProduct(id: string, input: ProductInput): boolean {
 export function deleteProduct(id: string): void {
   // Vrstice v product_images se izbrišejo same (ON DELETE CASCADE).
   db.prepare("DELETE FROM products WHERE id = ?").run(id);
+}
+
+/* ───────── slike ───────── */
+
+export function countImages(productId: string): number {
+  const row = db
+    .prepare("SELECT COUNT(*) AS n FROM product_images WHERE product_id = ?")
+    .get(productId) as { n: number };
+  return row.n;
+}
+
+// Nove slike gredo na konec; prva slika izdelka je naslovna.
+export function addImages(productId: string, images: StoredImage[]): void {
+  const { next } = db
+    .prepare(
+      "SELECT COALESCE(MAX(position), -1) + 1 AS next FROM product_images WHERE product_id = ?"
+    )
+    .get(productId) as { next: number };
+
+  const insert = db.prepare(
+    `INSERT INTO product_images
+       (id, product_id, position, path, thumb_path, width, height)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  );
+
+  db.transaction(() => {
+    images.forEach((img, i) => {
+      insert.run(img.id, productId, next + i, img.path, img.thumbPath, img.width, img.height);
+    });
+  })();
+}
+
+// Izbriše vrstico in vrne poti datotek, da jih lahko izbrišemo z diska.
+export function deleteImage(
+  imageId: string
+): { paths: string[] } | null {
+  const row = db
+    .prepare("SELECT path, thumb_path FROM product_images WHERE id = ?")
+    .get(imageId) as { path: string; thumb_path: string } | undefined;
+  if (!row) return null;
+
+  db.prepare("DELETE FROM product_images WHERE id = ?").run(imageId);
+  return { paths: [row.path, row.thumb_path] };
+}
+
+// Izbrana slika postane naslovna (položaj 0), ostale se preštevilčijo.
+export function makeCover(productId: string, imageId: string): void {
+  const ids = (
+    db
+      .prepare("SELECT id FROM product_images WHERE product_id = ? ORDER BY position ASC")
+      .all(productId) as { id: string }[]
+  ).map((r) => r.id);
+
+  if (!ids.includes(imageId)) return;
+
+  const ordered = [imageId, ...ids.filter((id) => id !== imageId)];
+  const update = db.prepare("UPDATE product_images SET position = ? WHERE id = ?");
+
+  db.transaction(() => {
+    ordered.forEach((id, i) => update.run(i, id));
+  })();
 }

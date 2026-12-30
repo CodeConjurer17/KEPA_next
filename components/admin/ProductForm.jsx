@@ -14,7 +14,7 @@ import {
 import "./styles/ProductForm.css";
 
 // Notranji del se ob napaki znova izriše z vpisanimi vrednostmi (key = stamp).
-function FormBody({ values, productId, error, pending }) {
+function FormBody({ values, productId, maxNew, error, pending }) {
   const [type, setType] = useState(values.type);
   const [madeToOrder, setMadeToOrder] = useState(values.madeToOrder);
 
@@ -70,6 +70,31 @@ function FormBody({ values, productId, error, pending }) {
             />
           </Field>
         </div>
+      </section>
+
+      <section className="productForm__section">
+        <h2>Slike</h2>
+
+        {maxNew > 0 ? (
+          <Field
+            label="Dodaj slike"
+            htmlFor="images"
+            hint={`Do ${maxNew} novih slik, vsaka največ 10 MB (JPG, PNG ali WebP). Prva slika izdelka je naslovna.`}
+          >
+            <input
+              id="images"
+              name="images"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              multiple
+              className="field__input"
+            />
+          </Field>
+        ) : (
+          <p className="productForm__note">
+            Izdelek ima že največje število slik. Za novo izbriši katero od obstoječih.
+          </p>
+        )}
       </section>
 
       <section className="productForm__section">
@@ -201,7 +226,7 @@ function FormBody({ values, productId, error, pending }) {
   );
 }
 
-export default function ProductForm({ action, initialValues, productId }) {
+export default function ProductForm({ action, initialValues, productId, maxNew = 6 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const values = state?.values ?? initialValues;
 
@@ -211,6 +236,7 @@ export default function ProductForm({ action, initialValues, productId }) {
         key={state?.stamp ?? "initial"}
         values={values}
         productId={productId}
+        maxNew={maxNew}
         error={state?.error}
         pending={pending}
       />
