@@ -14,7 +14,7 @@
 .itemDetail__container {
   position: relative;
   z-index: 1;
-  max-width: 1000px;
+  max-width: 1240px;
   margin: 0 auto;
   background: var(--colour-2);
   border-radius: var(--radius-md);
@@ -39,7 +39,7 @@
 
 .itemDetail__layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.2fr 1fr;
   gap: 48px;
   align-items: start;
 }
@@ -49,7 +49,19 @@
   position: relative;
 }
 
-.itemDetail__media .productImage {
+.itemDetail__gallery {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.itemDetail__main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.itemDetail__main .productImage {
   position: relative;
   aspect-ratio: 1 / 1;
   background: var(--colour-3);
@@ -87,13 +99,14 @@
 /* ── Thumbnails ── */
 .itemDetail__thumbnails {
   display: flex;
+  flex-direction: column;
   gap: 10px;
-  margin-top: 14px;
+  flex-shrink: 0;
 }
 
 .itemDetail__thumb {
-  width: 72px;
-  height: 72px;
+  width: 76px;
+  height: 76px;
   padding: 0;
   border: 2px solid transparent;
   border-radius: var(--radius-md);
@@ -156,6 +169,10 @@
   font-size: 1.5rem;
 }
 
+.itemDetail__stock {
+  margin: 0 0 16px;
+}
+
 .itemDetail__description {
   font-size: 0.98rem;
   line-height: 1.6;
@@ -166,7 +183,8 @@
 
 .itemDetail__specs {
   display: flex;
-  gap: 32px;
+  flex-wrap: wrap;
+  gap: 16px 32px;
   margin: 0 0 28px;
   padding: 18px 0;
   border-top: 1px solid var(--colour-3);
@@ -242,13 +260,19 @@
   box-shadow: var(--shadow-md);
 }
 
+@media (max-width: 900px) {
+  .itemDetail__layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
 @media (max-width: 720px) {
   .itemDetail {
     padding: 48px 16px;
   }
 
   .itemDetail__layout {
-    grid-template-columns: 1fr;
     gap: 28px;
   }
 
@@ -256,8 +280,43 @@
     padding: 24px;
   }
 
+  .itemDetail__gallery {
+    flex-direction: column-reverse;
+  }
+
+  .itemDetail__thumbnails {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
   .itemDetail__thumb {
     width: 60px;
     height: 60px;
   }
+}
+
+/* ── Naslov + zaloga v isti vrstici ── */
+.itemDetail__titleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.itemDetail__titleRow .itemDetail__title {
+  margin: 0;
+}
+
+/* ── Izbira možnosti, količina in košarica ── */
+.itemDetail__option {
+  margin: 0 0 22px;
+}
+
+.itemDetail__buy {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 24px;
 }

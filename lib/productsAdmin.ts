@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { db } from "./db";
-import type { ProductInput } from "./productInput";
+import type { ProductInput, VariantInput } from "./productInput";
 import type { StoredImage } from "./uploads";
 
 function toParams(input: ProductInput) {
@@ -18,6 +18,7 @@ function toParams(input: ProductInput) {
     woods: JSON.stringify(input.woods),
     colors: JSON.stringify(input.colors),
     candle_type: input.candleType,
+    option_label: input.optionLabel,
     height_cm: input.heightCm,
     width_cm: input.widthCm,
     depth_cm: input.depthCm,
@@ -31,12 +32,12 @@ export function createProduct(input: ProductInput): string {
     `INSERT INTO products (
        id, title, description, price, old_price, sale,
        stock, made_to_order, personalizable,
-       type, occasions, woods, colors, candle_type,
+       type, occasions, woods, colors, candle_type, option_label,
        height_cm, width_cm, depth_cm, diameter_cm
      ) VALUES (
        @id, @title, @description, @price, @old_price, @sale,
        @stock, @made_to_order, @personalizable,
-       @type, @occasions, @woods, @colors, @candle_type,
+       @type, @occasions, @woods, @colors, @candle_type, @option_label,
        @height_cm, @width_cm, @depth_cm, @diameter_cm
      )`
   ).run({ id, ...toParams(input) });
@@ -54,6 +55,7 @@ export function updateProduct(id: string, input: ProductInput): boolean {
          personalizable = @personalizable,
          type = @type, occasions = @occasions, woods = @woods,
          colors = @colors, candle_type = @candle_type,
+         option_label = @option_label,
          height_cm = @height_cm, width_cm = @width_cm,
          depth_cm = @depth_cm, diameter_cm = @diameter_cm,
          updated_at = datetime('now')
@@ -64,8 +66,62 @@ export function updateProduct(id: string, input: ProductInput): boolean {
 }
 
 export function deleteProduct(id: string): void {
-  // Vrstice v product_images se izbrišejo same (ON DELETE CASCADE).
+  // Vrstice v product_images in product_variants se izbrišejo same (ON DELETE CASCADE).
   db.prepare("DELETE FROM products WHERE id = ?").run(id);
+}
+
+/* ───────── možnosti (barve, lesovi, oblike ...) ───────── */
+
+// Uskladi možnosti v bazi s tistimi iz obrazca. Obstoječe možnosti obdržijo
+// svoj ID (košarice v brskalnikih ostanejo veljavne), manjkajoče se izbrišejo.
+export function syncVariants(productId: string, variants: VariantInput[]): void {
+  const existingIds = new Set(
+    (
+      db
+        .prepare("SELECT id FROM product_variants WHERE product_id = ?")
+        .all(productId) as { id: string }[]
+    ).map((r) => r.id)
+  );
+
+  const validImageIds = new Set(
+    (
+      db
+        .prepare("SELECT id FROM product_images WHERE product_id = ?")
+        .all(productId) as { id: string }[]
+    ).map((r) => r.id)
+  );
+
+  const insert = db.prepare(
+    `INSERT INTO product_variants (id, product_id, position, name, stock, image_id)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  );
+  const update = db.prepare(
+    `UPDATE product_variants
+     SET position = ?, name = ?, stock = ?, image_id = ?
+     WHERE id = ? AND product_id = ?`
+  );
+  const remove = db.prepare("DELETE FROM product_variants WHERE id = ?");
+
+  db.transaction(() => {
+    const keep = new Set<string>();
+
+    variants.forEach((v, position) => {
+      const imageId = v.imageId && validImageIds.has(v.imageId) ? v.imageId : null;
+
+      if (v.id && existingIds.has(v.id)) {
+        update.run(position, v.name, v.stock, imageId, v.id, productId);
+        keep.add(v.id);
+      } else {
+        const id = crypto.randomUUID();
+        insert.run(id, productId, position, v.name, v.stock, imageId);
+        keep.add(id);
+      }
+    });
+
+    for (const id of existingIds) {
+      if (!keep.has(id)) remove.run(id);
+    }
+  })();
 }
 
 /* ───────── slike ───────── */
@@ -99,9 +155,7 @@ export function addImages(productId: string, images: StoredImage[]): void {
 }
 
 // Izbriše vrstico in vrne poti datotek, da jih lahko izbrišemo z diska.
-export function deleteImage(
-  imageId: string
-): { paths: string[] } | null {
+export function deleteImage(imageId: string): { paths: string[] } | null {
   const row = db
     .prepare("SELECT path, thumb_path FROM product_images WHERE id = ?")
     .get(imageId) as { path: string; thumb_path: string } | undefined;

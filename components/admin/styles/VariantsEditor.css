@@ -1,0 +1,80 @@
+.variantsEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.variantsEditor__label {
+  max-width: 240px;
+}
+
+.variantsEditor__empty,
+.variantsEditor__note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.variantsEditor__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.variantsEditor__row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.4fr auto;
+  gap: 12px;
+  align-items: end;
+  padding: 12px;
+  background: #f7f7f2;
+  border-radius: 10px;
+}
+
+.variantsEditor__row > * {
+  min-width: 0;
+}
+
+.variantsEditor__remove {
+  padding: 10px 12px;
+  font: inherit;
+  color: #b3261e;
+  background: transparent;
+  border: 1px solid #b3261e;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.variantsEditor__remove:hover {
+  color: #fff;
+  background: #b3261e;
+}
+
+.variantsEditor__add {
+  align-self: flex-start;
+  padding: 8px 16px;
+  font: inherit;
+  color: #2f3e22;
+  background: transparent;
+  border: 1px dashed #2f3e22;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.variantsEditor__add:hover:not(:disabled) {
+  background: #eef3e8;
+}
+
+.variantsEditor__add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .variantsEditor__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

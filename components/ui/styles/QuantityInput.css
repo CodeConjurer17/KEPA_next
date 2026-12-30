@@ -1,0 +1,47 @@
+.quantityInput {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  border: 1px solid var(--colour-3);
+  border-radius: var(--radius-pill);
+  background: var(--colour-2);
+  overflow: hidden;
+}
+
+.quantityInput__button {
+  width: 44px;
+  height: 100%;
+  border: none;
+  background: none;
+  font-size: 1.2rem;
+  color: var(--text-1);
+  cursor: pointer;
+}
+
+.quantityInput__button:hover:not(:disabled) {
+  background: var(--colour-4);
+}
+
+.quantityInput__button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.quantityInput__input {
+  width: 44px;
+  height: 100%;
+  border: none;
+  border-left: 1px solid var(--colour-3);
+  border-right: 1px solid var(--colour-3);
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-1);
+  outline: none;
+}
+
+.quantityInput.is-disabled {
+  opacity: 0.6;
+}

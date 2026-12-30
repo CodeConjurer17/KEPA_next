@@ -1,0 +1,29 @@
+.contactNote {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: var(--colour-4);
+  border-left: 4px solid var(--colour-1);
+  border-radius: var(--radius-sm);
+}
+
+.contactNote__text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-1);
+}
+
+.contactNote__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactNote__links a {
+  color: var(--colour-1);
+  font-size: 0.9rem;
+  font-weight: 700;
+}

@@ -10,6 +10,7 @@ import {
   deleteImage,
   deleteProduct,
   makeCover,
+  syncVariants,
   updateProduct,
 } from "@/lib/productsAdmin";
 import { readValues, validateValues } from "@/lib/productInput";
@@ -82,6 +83,9 @@ export async function saveProduct(prevState, formData) {
     }
     addImages(productId, stored);
   }
+
+  /* 4. Uskladi možnosti (barve, lesovi, oblike ...). */
+  syncVariants(productId, result.data.variants);
 
   refreshPages();
   redirect("/admin");

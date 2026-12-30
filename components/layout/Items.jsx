@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getPriceBand } from "@/lib/priceBand";
+import { getStockStatus, isAvailable } from "@/lib/stock";
+import { formatPrice } from "@/lib/format";
 import ProductImage from "../ui/ProductImage";
+import StockBadge from "../ui/StockBadge";
+import FilterSelect from "../ui/FilterSelect";
 import {
   IconSearch,
   IconChevronLeft,
@@ -17,13 +21,19 @@ import {
 const unique = (arr) => Array.from(new Set(arr.filter(Boolean)));
 const PRICE_BANDS = ["Vse", "0-10", "10-20", "20-30", "30+"];
 const PAGE_SIZE = 12;
+const CANDLE_CATEGORY = "Svečniki";
 
-// ── Explore-row card (used for Popular / New / Gift sets) ──
+// ── Kartica izdelka ──
 function RowCard({ p }) {
+  const status = getStockStatus(p);
+
   return (
-    <Link href={`/shop/${p.id}`} className="rowCard">
+    <Link
+      href={`/shop/${p.id}`}
+      className={`rowCard${status === "sold-out" ? " rowCard--soldOut" : ""}`}
+    >
       <div className="rowCard__media">
-        <ProductImage src={p.images?.[0]} alt={p.title} />
+        <ProductImage src={p.imageList?.[0]?.path ?? p.images?.[0]} alt={p.title} />
         {p.sale && <span className="rowCard__badge">Znižano</span>}
       </div>
       <div className="rowCard__body">
@@ -31,19 +41,24 @@ function RowCard({ p }) {
         <div className="rowCard__prices">
           {p.oldPrice ? (
             <>
-              <span className="rowCard__old">€{p.oldPrice.toFixed(2)}</span>
-              <span className="rowCard__price">€{p.price.toFixed(2)}</span>
+              <span className="rowCard__old">{formatPrice(p.oldPrice)}</span>
+              <span className="rowCard__price">{formatPrice(p.price)}</span>
             </>
           ) : (
-            <span className="rowCard__price">€{p.price.toFixed(2)}</span>
+            <span className="rowCard__price">{formatPrice(p.price)}</span>
           )}
         </div>
+        {status !== "in-stock" && (
+          <div className="rowCard__stock">
+            <StockBadge stock={p.stock} madeToOrder={p.madeToOrder} />
+          </div>
+        )}
       </div>
     </Link>
   );
 }
 
-// ── Pagination with ellipsis for many pages ──
+// ── Številke strani s tremi pikami ──
 function buildPageList(current, total) {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const pages = new Set([1, 2, total - 1, total, current - 1, current, current + 1]);
@@ -58,7 +73,7 @@ function buildPageList(current, total) {
 
 export default function Items({ products }) {
   const topCategories = useMemo(() => unique(products.map((p) => p.type)), [products]);
-  const allOccasions  = useMemo(() => unique(products.flatMap((p) => p.occasions ?? [])), [products]);
+  const allOccasions = useMemo(() => unique(products.flatMap((p) => p.occasions ?? [])), [products]);
 
   const categoryCounts = useMemo(() => {
     const counts = {};
@@ -66,29 +81,27 @@ export default function Items({ products }) {
     return counts;
   }, [products]);
 
-  const [top, setTop]             = useState("Vse");
-  const [occasion, setOccasion]   = useState("Vse");
-  const [color, setColor]         = useState("Vse");
-  const [size, setSize]           = useState("Vse");
+  const [top, setTop] = useState("Vse");
+  const [occasion, setOccasion] = useState("Vse");
+  const [color, setColor] = useState("Vse");
+  const [wood, setWood] = useState("Vse");
+  const [candle, setCandle] = useState("Vse");
   const [priceBand, setPriceBand] = useState("Vse");
-  const [sort, setSort]           = useState("featured");
-  const [search, setSearch]       = useState("");
-  const [page, setPage]           = useState(1);
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [sort, setSort] = useState("featured");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
-  // mobile filter drawer
+  // mobilni predal s filtri
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // lock body scroll while the mobile filter drawer is open
+  // zaklene pomikanje strani, dokler je predal odprt
   useEffect(() => {
-    if (filtersOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = filtersOpen ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [filtersOpen]);
 
-  // arriving from the homepage's category carousel (?category=Nakit)
+  // prihod s kategorijo iz naslovnice (?category=Svečniki)
   const searchParams = useSearchParams();
   useEffect(() => {
     const fromUrl = searchParams.get("category");
@@ -98,59 +111,81 @@ export default function Items({ products }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const colorsForTop = useMemo(
-    () => unique(products.filter((p) => top === "Vse" || p.type === top).map((p) => p.color)),
+  // možnosti filtrov so samo tiste, ki jih izdelki v izbrani kategoriji res imajo
+  const inTop = useMemo(
+    () => products.filter((p) => top === "Vse" || p.type === top),
     [top, products]
   );
-  const sizesForTop = useMemo(
-    () => unique(products.filter((p) => top === "Vse" || p.type === top).map((p) => p.size)),
-    [top, products]
+  const colorsForTop = useMemo(() => unique(inTop.flatMap((p) => p.colors ?? [])), [inTop]);
+  const woodsForTop = useMemo(() => unique(inTop.flatMap((p) => p.woods ?? [])), [inTop]);
+  const candlesForTop = useMemo(
+    () => (top === CANDLE_CATEGORY ? unique(inTop.map((p) => p.candleType)) : []),
+    [top, inTop]
   );
 
+  const resetPage = () => setPage(1);
+
   const handleCategoryClick = (c) => {
-    setTop(c); setColor("Vse"); setSize("Vse"); setPriceBand("Vse"); setPage(1);
+    setTop(c);
+    setColor("Vse");
+    setWood("Vse");
+    setCandle("Vse");
+    setPriceBand("Vse");
+    resetPage();
   };
 
   const filtered = useMemo(() => {
     let list = [...products];
-    if (top       !== "Vse") list = list.filter((p) => p.type === top);
-    if (occasion  !== "Vse") list = list.filter((p) => (p.occasions ?? []).includes(occasion));
-    if (color     !== "Vse") list = list.filter((p) => p.color === color);
-    if (size      !== "Vse") list = list.filter((p) => p.size === size);
+    if (top !== "Vse") list = list.filter((p) => p.type === top);
+    if (occasion !== "Vse") list = list.filter((p) => (p.occasions ?? []).includes(occasion));
+    if (color !== "Vse") list = list.filter((p) => (p.colors ?? []).includes(color));
+    if (wood !== "Vse") list = list.filter((p) => (p.woods ?? []).includes(wood));
+    if (candle !== "Vse") list = list.filter((p) => p.candleType === candle);
     if (priceBand !== "Vse") list = list.filter((p) => getPriceBand(p.price) === priceBand);
+    if (onlyAvailable) list = list.filter((p) => isAvailable(p));
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter((p) => p.title.toLowerCase().includes(q));
     }
-    if (sort === "price-asc")  list.sort((a, b) => a.price - b.price);
+    if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
-    if (sort === "name")       list.sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === "name") list.sort((a, b) => a.title.localeCompare(b.title));
     return list;
-  }, [products, top, occasion, color, size, priceBand, sort, search]);
+  }, [products, top, occasion, color, wood, candle, priceBand, onlyAvailable, sort, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage   = Math.min(page, totalPages);
-  const paginated  = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const rangeStart = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd   = Math.min(safePage * PAGE_SIZE, filtered.length);
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, filtered.length);
 
   const goPage = (p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
   const activeFilters = [
-    top       !== "Vse" && { key: "top",      label: top,                  onClear: () => handleCategoryClick("Vse") },
-    occasion  !== "Vse" && { key: "occasion", label: occasion,             onClear: () => setOccasion("Vse") },
-    color     !== "Vse" && { key: "color",    label: color,                onClear: () => setColor("Vse") },
-    size      !== "Vse" && { key: "size",     label: size,                 onClear: () => setSize("Vse") },
-    priceBand !== "Vse" && { key: "price",    label: `€${priceBand}`,      onClear: () => setPriceBand("Vse") },
-    search.trim()       && { key: "search",   label: `"${search.trim()}"`, onClear: () => setSearch("") },
+    top !== "Vse" && { key: "top", label: top, onClear: () => handleCategoryClick("Vse") },
+    occasion !== "Vse" && { key: "occasion", label: occasion, onClear: () => setOccasion("Vse") },
+    color !== "Vse" && { key: "color", label: color, onClear: () => setColor("Vse") },
+    wood !== "Vse" && { key: "wood", label: wood, onClear: () => setWood("Vse") },
+    candle !== "Vse" && { key: "candle", label: candle, onClear: () => setCandle("Vse") },
+    priceBand !== "Vse" && { key: "price", label: `€${priceBand}`, onClear: () => setPriceBand("Vse") },
+    onlyAvailable && { key: "available", label: "Samo na zalogi", onClear: () => setOnlyAvailable(false) },
+    search.trim() && { key: "search", label: `"${search.trim()}"`, onClear: () => setSearch("") },
   ].filter(Boolean);
 
   const clearAll = () => {
-    setTop("Vse"); setOccasion("Vse"); setColor("Vse"); setSize("Vse"); setPriceBand("Vse"); setSearch(""); setPage(1);
+    setTop("Vse");
+    setOccasion("Vse");
+    setColor("Vse");
+    setWood("Vse");
+    setCandle("Vse");
+    setPriceBand("Vse");
+    setOnlyAvailable(false);
+    setSearch("");
+    setPage(1);
   };
 
-  // the sidebar's contents, shared between the desktop-static and
-  // mobile-drawer renderings so filter logic only lives in one place
+  // vsebina stranske vrstice, skupna za namizni in mobilni prikaz,
+  // da filtri živijo samo na enem mestu
   const sidebarContent = (
     <>
       <div className="sidebarBlock">
@@ -179,45 +214,37 @@ export default function Items({ products }) {
         </ul>
       </div>
 
-      {allOccasions.length > 0 && (
-        <div className="sidebarBlock">
-          <h3>Priložnost</h3>
-          <select
-            className="sidebarSelect"
-            value={occasion}
-            onChange={(e) => { setOccasion(e.target.value); setPage(1); }}
-          >
-            <option value="Vse">Vse priložnosti</option>
-            {allOccasions.map((o) => <option key={o} value={o}>{o}</option>)}
-          </select>
-        </div>
-      )}
+      <FilterSelect
+        title="Priložnost"
+        value={occasion}
+        onChange={(v) => { setOccasion(v); resetPage(); }}
+        allLabel="Vse priložnosti"
+        options={allOccasions}
+      />
 
-      <div className="sidebarBlock">
-        <h3>Barva</h3>
-        <select
-          className="sidebarSelect"
-          value={color}
-          onChange={(e) => { setColor(e.target.value); setPage(1); }}
-        >
-          <option value="Vse">Vse barve</option>
-          {colorsForTop.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </div>
+      <FilterSelect
+        title="Barva"
+        value={color}
+        onChange={(v) => { setColor(v); resetPage(); }}
+        allLabel="Vse barve"
+        options={colorsForTop}
+      />
 
-      {sizesForTop.length > 0 && (
-        <div className="sidebarBlock">
-          <h3>Velikost</h3>
-          <select
-            className="sidebarSelect"
-            value={size}
-            onChange={(e) => { setSize(e.target.value); setPage(1); }}
-          >
-            <option value="Vse">Vse velikosti</option>
-            {sizesForTop.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </div>
-      )}
+      <FilterSelect
+        title="Les"
+        value={wood}
+        onChange={(v) => { setWood(v); resetPage(); }}
+        allLabel="Vsi lesovi"
+        options={woodsForTop}
+      />
+
+      <FilterSelect
+        title="Za katero svečo"
+        value={candle}
+        onChange={(v) => { setCandle(v); resetPage(); }}
+        allLabel="Vse sveče"
+        options={candlesForTop}
+      />
 
       <div className="sidebarBlock">
         <h3>Cena</h3>
@@ -227,7 +254,7 @@ export default function Items({ products }) {
               <button
                 type="button"
                 className={priceBand === p ? "is-active" : ""}
-                onClick={() => { setPriceBand(p); setPage(1); }}
+                onClick={() => { setPriceBand(p); resetPage(); }}
               >
                 {p === "Vse" ? "Vse cene" : `€${p}`}
               </button>
@@ -235,12 +262,22 @@ export default function Items({ products }) {
           ))}
         </ul>
       </div>
+
+      <div className="sidebarBlock">
+        <label className="sidebarCheck">
+          <input
+            type="checkbox"
+            checked={onlyAvailable}
+            onChange={(e) => { setOnlyAvailable(e.target.checked); resetPage(); }}
+          />
+          <span>Samo na zalogi</span>
+        </label>
+      </div>
     </>
   );
 
   return (
     <section className="gallery">
-
       <div
         className="galleryHeader"
         style={{ backgroundImage: `url(/assets/ozadje_dark.webp)` }}
@@ -262,13 +299,10 @@ export default function Items({ products }) {
         </h2>
 
         <div className="catalogueLayout">
+          {/* Namizna stranska vrstica, na mobilnem se skrije s CSS */}
+          <aside className="catalogueSidebar">{sidebarContent}</aside>
 
-          {/* Desktop sidebar — always in flow, hidden via CSS on mobile */}
-          <aside className="catalogueSidebar">
-            {sidebarContent}
-          </aside>
-
-          {/* Mobile filter drawer — overlay, only rendered content matters when open */}
+          {/* Mobilni predal s filtri */}
           <div
             className={`filterDrawer__backdrop${filtersOpen ? " is-open" : ""}`}
             onClick={() => setFiltersOpen(false)}
@@ -285,9 +319,7 @@ export default function Items({ products }) {
                 <IconClose />
               </button>
             </div>
-            <div className="filterDrawer__body">
-              {sidebarContent}
-            </div>
+            <div className="filterDrawer__body">{sidebarContent}</div>
             <div className="filterDrawer__footer">
               <button className="filterDrawer__clear" onClick={clearAll}>
                 Počisti vse
@@ -299,7 +331,6 @@ export default function Items({ products }) {
           </aside>
 
           <div className="catalogueMain">
-
             <div className="catalogueToolbar">
               <p className="catalogueToolbar__count">
                 {filtered.length === 0
@@ -314,7 +345,7 @@ export default function Items({ products }) {
                     type="text"
                     placeholder="Ime izdelka…"
                     value={search}
-                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                    onChange={(e) => { setSearch(e.target.value); resetPage(); }}
                   />
                 </div>
 
@@ -336,7 +367,7 @@ export default function Items({ products }) {
                     <select
                       id="sort"
                       value={sort}
-                      onChange={(e) => { setSort(e.target.value); setPage(1); }}
+                      onChange={(e) => { setSort(e.target.value); resetPage(); }}
                     >
                       <option value="featured">Privzeto</option>
                       <option value="price-asc">Cena: nizka → visoka</option>
@@ -355,7 +386,9 @@ export default function Items({ products }) {
                     {f.label} <span>×</span>
                   </button>
                 ))}
-                <button className="activeFilters__clear" onClick={clearAll}>Počisti vse</button>
+                <button className="activeFilters__clear" onClick={clearAll}>
+                  Počisti vse
+                </button>
               </div>
             )}
 
@@ -403,7 +436,6 @@ export default function Items({ products }) {
           </div>
         </div>
       </div>
-
     </section>
   );
 }

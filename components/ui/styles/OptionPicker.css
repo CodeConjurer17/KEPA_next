@@ -1,0 +1,40 @@
+.optionPicker__label {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.optionPicker__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.optionPicker__option {
+  padding: 8px 20px;
+  border: 1px solid var(--colour-3);
+  border-radius: var(--radius-pill);
+  background: var(--colour-2);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-1);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.optionPicker__option:hover {
+  border-color: var(--colour-1);
+}
+
+.optionPicker__option.is-active {
+  background: var(--colour-1);
+  border-color: var(--colour-1);
+  color: var(--colour-2);
+}
+
+/* razprodana možnost je še vedno vidna, a prečrtana */
+.optionPicker__option.is-disabled {
+  opacity: 0.5;
+  text-decoration: line-through;
+}

@@ -2,72 +2,125 @@
 import { useState } from "react";
 import Link from "next/link";
 import ProductImage from "../ui/ProductImage";
+import StockBadge from "../ui/StockBadge";
+import ContactNote from "../ui/ContactNote";
+import OptionPicker from "../ui/OptionPicker";
+import QuantityInput from "../ui/QuantityInput";
+import AddToCartButton from "../cart/AddToCartButton";
+import { formatDimensions, formatPrice } from "@/lib/format";
+import { MADE_TO_ORDER_TEXT, PERSONALIZATION_TEXT } from "@/lib/siteConfig";
 import "./styles/ItemDetail.css";
 
 export default function ItemDetail({ product }) {
   const {
+    id,
     title,
     price,
     oldPrice,
     type,
     occasions = [],
-    color,
-    size,
+    woods = [],
+    colors = [],
+    candleType,
     sale,
     description,
-    images = [],
+    madeToOrder,
+    personalizable,
+    optionLabel,
+    variants = [],
+    imageList = [],
   } = product;
 
-  const [activeImage, setActiveImage] = useState(images[0] ?? null);
+  const hasVariants = variants.length > 0;
+
+  // Prva možnost, ki jo je mogoče kupiti, je izbrana vnaprej.
+  const firstBuyable = variants.find((v) => madeToOrder || v.stock > 0) ?? variants[0];
+  const [variantId, setVariantId] = useState(firstBuyable?.id ?? null);
+  const [activeId, setActiveId] = useState(
+    firstBuyable?.imageId ?? imageList[0]?.id ?? null
+  );
+  const [qty, setQty] = useState(1);
+
+  const active = imageList.find((i) => i.id === activeId) ?? imageList[0] ?? null;
+  const variant = variants.find((v) => v.id === variantId) ?? null;
+
+  // Zaloga izbrane možnosti (ali izdelka, če možnosti ni).
+  const stock = hasVariants ? (variant?.stock ?? 0) : product.stock;
+  const available = madeToOrder || stock > 0;
+  const max = madeToOrder ? 99 : Math.min(stock, 99);
+
+  const selectVariant = (vid) => {
+    const v = variants.find((x) => x.id === vid);
+    setVariantId(vid);
+    setQty(1);
+    if (v?.imageId) setActiveId(v.imageId);
+  };
+
+  const dimensions = formatDimensions(product);
+
+  const specs = [
+    woods.length > 0 && { label: "Les", value: woods.join(", ") },
+    colors.length > 0 && { label: "Barva", value: colors.join(", ") },
+    dimensions && { label: "Mere", value: dimensions },
+    candleType && { label: "Za svečo", value: candleType },
+  ].filter(Boolean);
 
   return (
     <section className="itemDetail">
       <div className="itemDetail-overlay" />
 
       <div className="container itemDetail__container">
-
         <Link href="/shop" className="itemDetail__back">
           ← Nazaj na izdelke
         </Link>
 
         <div className="itemDetail__layout">
-
-          {/* ── Image + thumbnails ── */}
+          {/* ── Sličice (levo, v stolpcu) + velika slika ── */}
           <div className="itemDetail__media">
-            {sale && <span className="itemDetail__badge">Znižano</span>}
-            <ProductImage src={activeImage} alt={title} priority />
+            <div className="itemDetail__gallery">
+              {imageList.length > 1 && (
+                <div className="itemDetail__thumbnails">
+                  {imageList.map((img, i) => (
+                    <button
+                      key={img.id}
+                      type="button"
+                      className={`itemDetail__thumb ${img.id === active?.id ? "is-active" : ""}`}
+                      onClick={() => setActiveId(img.id)}
+                      aria-label={`Prikaži sliko ${i + 1}`}
+                    >
+                      <ProductImage src={img.thumbPath} alt={`${title} - slika ${i + 1}`} />
+                    </button>
+                  ))}
+                </div>
+              )}
 
-            {images.length > 1 && (
-              <div className="itemDetail__thumbnails">
-                {images.map((img, i) => (
-                  <button
-                    key={img + i}
-                    type="button"
-                    className={`itemDetail__thumb ${img === activeImage ? "is-active" : ""}`}
-                    onClick={() => setActiveImage(img)}
-                    aria-label={`Prikaži sliko ${i + 1}`}
-                  >
-                    <ProductImage src={img} alt={`${title} - slika ${i + 1}`} />
-                  </button>
-                ))}
+              <div className="itemDetail__main">
+                {sale && <span className="itemDetail__badge">Znižano</span>}
+                {/* key: ob zamenjavi slike se stanje komponente ponastavi */}
+                <ProductImage
+                  key={active?.id ?? "none"}
+                  src={active?.path ?? null}
+                  alt={title}
+                  priority
+                />
               </div>
-            )}
+            </div>
           </div>
 
-          {/* ── Info ── */}
+          {/* ── Podatki ── */}
           <div className="itemDetail__info">
             <p className="itemDetail__category">{type}</p>
-            <h1 className="itemDetail__title">{title}</h1>
+
+            <div className="itemDetail__titleRow">
+              <h1 className="itemDetail__title">{title}</h1>
+              <StockBadge stock={stock} madeToOrder={madeToOrder} />
+            </div>
 
             <div className="itemDetail__prices">
+              <span className="itemDetail__price">{formatPrice(price)}</span>
               {oldPrice ? (
-                <>
-                  <span className="itemDetail__oldPrice">€{oldPrice.toFixed(2)}</span>
-                  <span className="itemDetail__price">€{price.toFixed(2)}</span>
-                </>
-              ) : (
-                <span className="itemDetail__price">€{price.toFixed(2)}</span>
-              )}
+                <span className="itemDetail__oldPrice">{formatPrice(oldPrice)}</span>
+              ) : null}
             </div>
 
             {description && (
@@ -76,33 +129,63 @@ export default function ItemDetail({ product }) {
               </p>
             )}
 
-            <dl className="itemDetail__specs">
-              {color && (
-                <div className="itemDetail__spec">
-                  <dt>Barva</dt>
-                  <dd>{color}</dd>
-                </div>
-              )}
-              {size && (
-                <div className="itemDetail__spec">
-                  <dt>Velikost</dt>
-                  <dd>{size}</dd>
-                </div>
-              )}
-            </dl>
+            {hasVariants && (
+              <div className="itemDetail__option">
+                <OptionPicker
+                  label={optionLabel ?? "Možnost"}
+                  value={variantId}
+                  onChange={selectVariant}
+                  options={variants.map((v) => ({
+                    id: v.id,
+                    name: v.name,
+                    disabled: !madeToOrder && v.stock <= 0,
+                  }))}
+                />
+              </div>
+            )}
+
+            <div className="itemDetail__buy">
+              <QuantityInput
+                value={qty}
+                onChange={setQty}
+                max={available ? max : 1}
+                disabled={!available}
+              />
+              <AddToCartButton
+                productId={id}
+                variantId={variantId}
+                quantity={qty}
+                available={available}
+              />
+            </div>
+
+            {madeToOrder && <ContactNote text={MADE_TO_ORDER_TEXT} />}
+            {personalizable && <ContactNote text={PERSONALIZATION_TEXT} />}
+
+            {specs.length > 0 && (
+              <dl className="itemDetail__specs">
+                {specs.map((s) => (
+                  <div key={s.label} className="itemDetail__spec">
+                    <dt>{s.label}</dt>
+                    <dd>{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
 
             {occasions.length > 0 && (
               <div className="itemDetail__occasions">
                 <h3>Primerno za</h3>
                 <ul className="itemDetail__occasionList">
                   {occasions.map((o) => (
-                    <li key={o} className="itemDetail__occasionPill">{o}</li>
+                    <li key={o} className="itemDetail__occasionPill">
+                      {o}
+                    </li>
                   ))}
                 </ul>
               </div>
             )}
           </div>
-
         </div>
       </div>
     </section>

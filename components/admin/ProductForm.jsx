@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import Field from "../ui/Field";
 import CheckboxGroup from "../ui/CheckboxGroup";
+import VariantsEditor, { newUid } from "./VariantsEditor";
 import {
   CANDLE_TYPES,
   COLORS,
@@ -14,9 +15,15 @@ import {
 import "./styles/ProductForm.css";
 
 // Notranji del se ob napaki znova izriše z vpisanimi vrednostmi (key = stamp).
-function FormBody({ values, productId, maxNew, error, pending }) {
+function FormBody({ values, productId, maxNew, images, error, pending }) {
   const [type, setType] = useState(values.type);
   const [madeToOrder, setMadeToOrder] = useState(values.madeToOrder);
+  const [optionLabel, setOptionLabel] = useState(values.optionLabel);
+  const [variants, setVariants] = useState(() =>
+    (values.variants ?? []).map((v) => ({ ...v, uid: v.id || newUid() }))
+  );
+
+  const hasVariants = variants.length > 0;
 
   return (
     <>
@@ -142,7 +149,7 @@ function FormBody({ values, productId, maxNew, error, pending }) {
       <section className="productForm__section">
         <h2>Material in barva</h2>
 
-        <Field label="Les">
+        <Field label="Les" hint="Vsi lesovi, ki se pojavijo pri izdelku.">
           <CheckboxGroup name="woods" options={WOODS} selected={values.woods} />
         </Field>
 
@@ -174,6 +181,22 @@ function FormBody({ values, productId, maxNew, error, pending }) {
       </section>
 
       <section className="productForm__section">
+        <h2>Možnosti izdelka</h2>
+        <p className="productForm__note">
+          Isti izdelek v različnih barvah, lesovih ali oblikah. Vsaka možnost ima svojo zalogo.
+        </p>
+
+        <VariantsEditor
+          optionLabel={optionLabel}
+          onLabelChange={setOptionLabel}
+          variants={variants}
+          onChange={setVariants}
+          images={images}
+          madeToOrder={madeToOrder}
+        />
+      </section>
+
+      <section className="productForm__section">
         <h2>Zaloga in naročanje</h2>
 
         <label className="productForm__check">
@@ -186,7 +209,7 @@ function FormBody({ values, productId, maxNew, error, pending }) {
           <span>Izdelano po naročilu</span>
         </label>
 
-        {!madeToOrder && (
+        {!madeToOrder && !hasVariants && (
           <Field label="Število kosov na zalogi" htmlFor="stock">
             <input
               id="stock"
@@ -196,6 +219,12 @@ function FormBody({ values, productId, maxNew, error, pending }) {
               defaultValue={values.stock}
             />
           </Field>
+        )}
+
+        {!madeToOrder && hasVariants && (
+          <p className="productForm__note">
+            Zaloga se šteje pri vsaki možnosti posebej.
+          </p>
         )}
 
         <label className="productForm__check">
@@ -226,7 +255,13 @@ function FormBody({ values, productId, maxNew, error, pending }) {
   );
 }
 
-export default function ProductForm({ action, initialValues, productId, maxNew = 6 }) {
+export default function ProductForm({
+  action,
+  initialValues,
+  productId,
+  maxNew = 6,
+  images = [],
+}) {
   const [state, formAction, pending] = useActionState(action, null);
   const values = state?.values ?? initialValues;
 
@@ -237,6 +272,7 @@ export default function ProductForm({ action, initialValues, productId, maxNew =
         values={values}
         productId={productId}
         maxNew={maxNew}
+        images={images}
         error={state?.error}
         pending={pending}
       />

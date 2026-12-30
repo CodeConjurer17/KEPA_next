@@ -33,6 +33,7 @@ export default async function EditProductPage({ params }) {
         initialValues={productToFormValues(product)}
         productId={product.id}
         maxNew={Math.max(0, MAX_IMAGES_PER_PRODUCT - product.imageList.length)}
+        images={product.imageList}
       />
     </>
   );

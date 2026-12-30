@@ -667,6 +667,34 @@
   padding: 0 4px;
 }
 
+/* ── Zaloga na kartici ── */
+.rowCard__stock {
+  margin-top: 8px;
+}
+
+.rowCard--soldOut .rowCard__media {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+
+/* ── Potrditveno polje v filtrih ── */
+.sidebarCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+
+.sidebarCheck input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--colour-1);
+}
+
 /* ══════════════════════════════════════════════════
    RESPONSIVE
    ══════════════════════════════════════════════════ */
